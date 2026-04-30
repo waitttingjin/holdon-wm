@@ -117,10 +117,10 @@ function dailyPick(arr, count) {
   const filtered = prefs.length
     ? arr.filter(f => !f.avoid || !f.avoid.some(t => prefs.includes(t)))
     : arr;
-  const pool = filtered.length ? filtered : arr; // fallback if all filtered
+  const pool = filtered.length ? filtered : arr;
   const d = new Date();
   const seed = d.getFullYear() * 1000 + (d.getMonth() * 31 + d.getDate());
-  const start = seed % pool.length;
+  const start = (seed + mealPickOffset) % pool.length;
   const result = [];
   for (let i = 0; i < Math.min(count, pool.length); i++) {
     result.push(pool[(start + i) % pool.length]);
@@ -295,11 +295,14 @@ function getMealAdvice() {
 
 
 
+// Pick index offset (for 换一批 button)
+let mealPickOffset = 0;
+
 function renderMealAdvisor() {
   const advice = getMealAdvice();
   const now = new Date();
   const h = now.getHours(), mn = now.getMinutes();
-  document.getElementById('ma-time').textContent = `${h}:${String(mn).padStart(2,'0')} 更新`;
+  document.getElementById('ma-time').textContent = `${h}:${String(mn).padStart(2,'0')}`;
   document.getElementById('ma-icon').textContent  = advice.icon;
   document.getElementById('ma-label').textContent = advice.label;
   document.getElementById('ma-advice').textContent = advice.situation || '';
@@ -312,7 +315,8 @@ function renderMealAdvisor() {
         <span class="ma-food-emoji">${f.emoji}</span>
         <div class="ma-food-info">
           <span class="ma-food-name">${f.name}</span>
-          <span class="ma-food-meta">${f.where} &nbsp;·&nbsp; ${f.ir}</span>
+          <span class="ma-food-where">📍 ${f.where}</span>
+          <span class="ma-food-ir">${f.ir}</span>
         </div></div>`;
     });
     html += '</div>';
@@ -320,6 +324,15 @@ function renderMealAdvisor() {
   if (advice.tip) html += `<div class="ma-tip">${advice.tip}</div>`;
   html += '<div class="ma-tag-row">' + (advice.tags||[]).map(t => `<span class="ma-tag ${t.c}">${t.text}</span>`).join('') + '</div>';
   tagsEl.innerHTML = html;
+
+  // Refresh button
+  const refreshBtn = document.getElementById('ma-refresh');
+  if (refreshBtn) {
+    refreshBtn.onclick = () => {
+      mealPickOffset += 3;
+      renderMealAdvisor();
+    };
+  }
 }
 
 
@@ -515,17 +528,21 @@ function renderAll() {
   renderTrendPrediction();
   renderSpikeAlert();
   renderDietInsight();
+  renderDynamicAdvice();
   checkMilestone();
 }
 
 function renderSlot(session, rec) {
-  const valEl = document.getElementById(session+'-val');
+  const valEl   = document.getElementById(session+'-val');
   const badgeEl = document.getElementById(session+'-badge');
-  const slotEl = document.getElementById('slot-'+session);
+  const slotEl  = document.getElementById('slot-'+session);
+  const delBtn  = document.getElementById('del-'+session);
   if (rec) {
     valEl.textContent = fmtJin(rec.weight)+' 斤';
     badgeEl.textContent = '已记录 ✓'; badgeEl.className = 'slot-badge done';
     slotEl.style.opacity = '1';
+    delBtn.classList.remove('hidden');
+    delBtn.onclick = () => deleteRecord(rec.date, rec.session);
   } else {
     const h = new Date().getHours();
     const isPast = session==='morning' ? h>=12 : h>=23;
@@ -533,7 +550,15 @@ function renderSlot(session, rec) {
     if (isPast) { badgeEl.textContent='已错过'; badgeEl.className='slot-badge missed'; }
     else { badgeEl.textContent='待记录'; badgeEl.className='slot-badge pending'; }
     slotEl.style.opacity = isPast ? '0.6':'1';
+    delBtn.classList.add('hidden');
   }
+}
+
+function deleteRecord(date, session) {
+  if (!confirm(`确认删除这条${session==='morning'?'早晨':'晚间'}记录？`)) return;
+  data.records = data.records.filter(r => !(r.date===date && r.session===session));
+  saveData(data); renderAll();
+  showToastMsg('记录已删除', '🗑️');
 }
 
 function renderWeeklyTrend() {
@@ -737,28 +762,59 @@ function clearChartStats() {
 // ── CALENDAR ─────────────────────────────────────────────────────────────────
 function renderCalendar() {
   const wrap = document.getElementById('cal-wrap');
-  const recDates = {};
-  data.records.forEach(r=>{ recDates[r.date]=(recDates[r.date]||0)+1; });
+  // Build date -> morning weight map
+  const weightMap = {};
+  const recDates  = {};
+  data.records.forEach(r => {
+    recDates[r.date] = (recDates[r.date]||0)+1;
+    if (r.session==='morning') weightMap[r.date] = r.weight;
+  });
   const t = today();
   const end = new Date(t);
   const start = new Date(t); start.setDate(start.getDate()-89);
-  // Align to Sunday
   while (start.getDay()!==0) start.setDate(start.getDate()-1);
+
+  // Get target for color coding
+  const target = data.settings.targetWeight;
+  const sortedDates = Object.keys(weightMap).sort();
 
   let cols = [], col = [];
   let cur = new Date(start);
   while (cur <= end) {
     const ds = cur.toISOString().slice(0,10);
-    const cnt = Math.min(recDates[ds]||0,2);
+    const cnt = Math.min(recDates[ds]||0, 2);
+    const w   = weightMap[ds];
     const cell = document.createElement('div');
-    cell.className = `cal-cell d${cnt}${ds===t?' today':''}`;
-    cell.title = ds + (cnt?` (${cnt}次)`:'');
+
+    // Color: green if below/at target, orange if above, default if no data
+    let colorClass = `d${cnt}`;
+    if (w && target) {
+      colorClass = w <= target ? 'dcal-good' : 'dcal-normal';
+    } else if (cnt) {
+      colorClass = 'dcal-normal';
+    } else {
+      colorClass = 'dcal-empty';
+    }
+    cell.className = `cal-cell ${colorClass}${ds===t?' today':''}`;
+    cell.title = ds + (w ? ` ${(w*2).toFixed(1)}斤` : (cnt ? ` (打卡)` : ''));
+
+    // Show weight number if has data
+    if (w) {
+      const label = document.createElement('span');
+      label.className = 'cal-weight-label';
+      label.textContent = (w*2).toFixed(0);
+      cell.appendChild(label);
+    }
+
     col.push(cell);
-    if (cur.getDay()===6 || cur.toDateString()===end.toDateString()) { const c=document.createElement('div'); c.className='cal-col'; col.forEach(el=>c.appendChild(el)); cols.push(c); col=[]; }
+    if (cur.getDay()===6 || cur.toDateString()===end.toDateString()) {
+      const c = document.createElement('div'); c.className='cal-col';
+      col.forEach(el => c.appendChild(el)); cols.push(c); col=[];
+    }
     cur.setDate(cur.getDate()+1);
   }
   const grid = document.createElement('div'); grid.className='cal-grid';
-  cols.forEach(c=>grid.appendChild(c));
+  cols.forEach(c => grid.appendChild(c));
   wrap.innerHTML=''; wrap.appendChild(grid);
   document.getElementById('cal-streak').textContent = getStreak(data);
 }
@@ -862,6 +918,56 @@ function clearData() {
   if (!confirm('再次确认：清空全部体重记录和成就？')) return;
   localStorage.removeItem('wm_data');
   data = defaultData(); showScreen('onboarding');
+}
+
+// ── DYNAMIC ADVICE ────────────────────────────────────────────────────────────
+function renderDynamicAdvice() {
+  const card  = document.getElementById('dynadvice-card');
+  const mornings = data.records.filter(r => r.session === 'morning').slice(-14);
+  if (mornings.length < 3) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+
+  const last  = mornings[mornings.length - 1].weight;
+  const first = mornings[0].weight;
+  const diff  = last - first; // kg, negative = lost
+  const diffJin = (diff * 2).toFixed(1);
+  const days  = mornings.length;
+
+  // Calc daily slope
+  const slope = diff / days; // kg/day
+  const target = data.settings.targetWeight;
+  const toTarget = target ? (last - target) * 2 : null; // jin remaining
+
+  let icon, title, body;
+
+  if (slope < -0.05) {
+    // Losing steadily
+    icon = '🔥'; title = '势头很好，继续';
+    if (toTarget && toTarget > 0) {
+      body = `近 ${days} 天减了 ${Math.abs(diffJin)} 斤，按这个速度还差 ${toTarget.toFixed(1)} 斤到目标。保持现在的饮食节奏就行，不要着急加码。`;
+    } else if (toTarget && toTarget <= 0) {
+      body = `你已经达到目标体重了！现在的任务是维持，不需要再刻意减了。`;
+    } else {
+      body = `近 ${days} 天减了 ${Math.abs(diffJin)} 斤，趋势很好。继续保持现在的饮食方式，不需要做额外改变。`;
+    }
+  } else if (slope > 0.05) {
+    // Gaining
+    icon = '⚠️'; title = '近期有上涨趋势';
+    body = `近 ${days} 天体重整体上涨了 ${diffJin} 斤。回想一下最近几天的饮食——精制碳水、外卖、高盐食物是最常见的原因。今晚可以吃清淡一点。`;
+  } else {
+    // Plateau or stable
+    if (inPlateau(data)) {
+      icon = '📊'; title = '遇到平台期了';
+      body = `近期体重基本稳定，可能进入平台期。可以尝试：① 减少一顿主食 ② 增加散步时间 ③ 调整进食时间窗口。坚持打卡，数据会告诉你接下来的变化。`;
+    } else {
+      icon = '📈'; title = '体重基本稳定';
+      body = `近 ${days} 天体重变化不大（${diffJin >= 0 ? '+' : ''}${diffJin} 斤）。如果想继续减，重点放在控制精制碳水和进食时间上。`;
+    }
+  }
+
+  document.getElementById('dynadvice-icon').textContent  = icon;
+  document.getElementById('dynadvice-title').textContent = title;
+  document.getElementById('dynadvice-body').textContent  = body;
 }
 
 // ── TREND PREDICTION ──────────────────────────────────────────────────────────

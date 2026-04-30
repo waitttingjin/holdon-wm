@@ -127,6 +127,41 @@ body {
 .btn-backup:active { background: rgba(52,199,89,0.2); }
 .set-hint { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
 
+/* ─── SLOT DELETE BUTTON ─── */
+.today-slot { position: relative; }
+.slot-del { position: absolute; top: 6px; right: 6px; background: rgba(255,59,48,0.12);
+  border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 11px;
+  color: var(--red,#ff3b30); cursor: pointer; display: flex; align-items: center;
+  justify-content: center; transition: background .2s; }
+.slot-del:active { background: rgba(255,59,48,0.3); }
+.slot-del.hidden { display: none; }
+
+/* ─── DYNAMIC ADVICE CARD ─── */
+.dynadvice-card { padding: 16px 20px; border-left: 3px solid var(--blue,#007aff); }
+.dynadvice-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dynadvice-icon { font-size: 20px; }
+.dynadvice-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.dynadvice-body { font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+
+/* ─── CALENDAR WEIGHT LABELS ─── */
+.cal-cell { position: relative; display: flex; align-items: center; justify-content: center; }
+.cal-weight-label { font-size: 7px; font-weight: 600; color: #fff; line-height: 1;
+  pointer-events: none; opacity: .9; }
+.dcal-good  { background: rgba(52,199,89,0.7) !important; }
+.dcal-normal { background: rgba(0,122,255,0.5) !important; }
+.dcal-empty { background: var(--card-bg) !important; opacity: .4; }
+
+/* ─── MEAL ADVISOR HEADER ─── */
+.ma-header-right { display: flex; align-items: center; gap: 8px; }
+.ma-refresh { background: rgba(0,122,255,0.1); border: none; border-radius: 8px;
+  padding: 4px 8px; font-size: 14px; cursor: pointer; color: var(--blue,#007aff);
+  transition: background .2s; }
+.ma-refresh:active { background: rgba(0,122,255,0.25); }
+
+/* ─── FOOD CARD TWO-LINE ─── */
+.ma-food-where { display: block; font-size: 11px; color: var(--text-secondary); }
+.ma-food-ir    { display: block; font-size: 11px; color: var(--blue,#007aff); margin-top: 1px; }
+
 /* ─── TREND PREDICTION CARD ─── */
 .trend-card { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
 .trend-header { display: flex; justify-content: space-between; align-items: center; }

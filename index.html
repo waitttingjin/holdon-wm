@@ -62,6 +62,7 @@
             <div class="slot-label">早晨</div>
             <div class="slot-val" id="morning-val">未记录</div>
             <div class="slot-badge pending" id="morning-badge">待记录</div>
+            <button class="slot-del hidden" id="del-morning" title="删除记录">✕</button>
           </div>
           <div class="today-divider"></div>
           <div class="today-slot" id="slot-evening">
@@ -69,6 +70,7 @@
             <div class="slot-label">晚间</div>
             <div class="slot-val" id="evening-val">未记录</div>
             <div class="slot-badge pending" id="evening-badge">待记录</div>
+            <button class="slot-del hidden" id="del-evening" title="删除记录">✕</button>
           </div>
         </div>
 
@@ -141,6 +143,15 @@
           <div class="ir-advice" id="ir-advice">早晚各记录一次后，这里会分析你的饮食对血糖的影响 💡</div>
         </div>
 
+        <!-- Dynamic Advice Card -->
+        <div class="dynadvice-card glass-card hidden" id="dynadvice-card">
+          <div class="dynadvice-header">
+            <span class="dynadvice-icon" id="dynadvice-icon">💡</span>
+            <span class="dynadvice-title" id="dynadvice-title">当前建议</span>
+          </div>
+          <div class="dynadvice-body" id="dynadvice-body"></div>
+        </div>
+
         <!-- Trend Prediction Card -->
         <div class="trend-card glass-card hidden" id="trend-card">
           <div class="trend-header">
@@ -182,7 +193,10 @@
         <div class="meal-advisor-card glass-card" id="meal-advisor-card">
           <div class="ma-header">
             <span class="ma-title">🍽️ 现在怎么吃</span>
-            <span class="ma-time" id="ma-time"></span>
+            <div class="ma-header-right">
+              <button class="ma-refresh" id="ma-refresh" title="换一批">🔀</button>
+              <span class="ma-time" id="ma-time"></span>
+            </div>
           </div>
           <div class="ma-body">
             <div class="ma-icon" id="ma-icon">🍽️</div>
