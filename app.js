@@ -58,7 +58,7 @@ const PLATEAU_MSGS = [
 function defaultData() {
   return {
     records: [],
-    settings: { name:'', startWeight:0, targetWeight:0, height:0, morningTime:'07:00', eveningTime:'21:00', notificationsEnabled:false, geminiKey:'sk-2e4d9a083b9443c690ffe2006083a4ab' },
+    settings: { name:'', startWeight:0, targetWeight:0, height:0, morningTime:'07:00', eveningTime:'21:00', notificationsEnabled:false, geminiKey:'sk-53d6408259cb4a45aee37e6b4b7a1271' },
     achievements: { unlocked:[], plateauWarrior:false }
   };
 }
@@ -1212,7 +1212,7 @@ const MEAL_TAG_MAP = { '低 GI': 'low', '中 GI': 'normal', '高 GI': 'high' };
 
 async function analyzeFood(base64, mimeType) {
   const key = data.settings.geminiKey;
-  if (!key) throw new Error('请先在设置中填入 DeepSeek API Key');
+  if (!key) throw new Error('请先在设置中填入通义千问 API Key');
 
   const prompt = `你是一位专注胰岛素抵抗饮食管理的营养师。分析这张食物照片，以 JSON 格式返回：
 {
@@ -1226,21 +1226,15 @@ async function analyzeFood(base64, mimeType) {
 }
 只返回 JSON，不要其他文字。`;
 
-  const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+  const resp = await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${key}`
-    },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
     body: JSON.stringify({
-      model: 'deepseek-v4-flash',
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
-          { type: 'text', text: prompt }
-        ]
-      }],
+      model: 'qwen-vl-max',
+      messages: [{ role: 'user', content: [
+        { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+        { type: 'text', text: prompt }
+      ]}],
       max_tokens: 500,
       temperature: 0.3
     })
@@ -1249,9 +1243,8 @@ async function analyzeFood(base64, mimeType) {
   if (!resp.ok) {
     const err = await resp.json().catch(()=>({}));
     const msg = err?.error?.message || `HTTP ${resp.status}`;
-    if (resp.status === 400) throw new Error(`请求错误: ${msg}`);
-    if (resp.status === 402) throw new Error('DeepSeek 余额不足，请充值');
-    if (resp.status === 403 || resp.status === 401) throw new Error('DeepSeek API Key 无效，请在设置中重新填写');
+    if (resp.status === 402) throw new Error('通义千问额度不足，请登录 DashScope 充值');
+    if (resp.status === 401 || resp.status === 403) throw new Error('API Key 无效，请在设置中重新填写');
     throw new Error(`分析失败: ${msg}`);
   }
 
