@@ -5,15 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="体重管理">
-  <meta name="description" content="每天早晚记录体重，平台期也不放弃">
+  <meta name="apple-mobile-web-app-title" content="HoldOn">
+  <meta name="description" content="Daily weight tracking. Hold on, never give up.">
   <meta name="theme-color" content="#0f172a">
-  <title>体重管理</title>
+  <title>HoldOn</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icons/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <!-- 字体使用系统字体，完全离线可用 -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,12 +28,12 @@
         <input type="text" id="ob-name" placeholder="叫我什么好呢？" maxlength="10">
       </div>
       <div class="form-group">
-        <label>当前体重 <span class="unit-hint">kg</span></label>
-        <input type="number" id="ob-start" placeholder="68.5" step="0.1" min="30" max="300">
+        <label>当前体重 <span class="unit-hint">斤</span></label>
+        <input type="number" id="ob-start" placeholder="137.0" step="0.5" min="60" max="600">
       </div>
       <div class="form-group">
-        <label>目标体重 <span class="unit-hint">kg</span></label>
-        <input type="number" id="ob-target" placeholder="65.0" step="0.1" min="30" max="300">
+        <label>目标体重 <span class="unit-hint">斤</span></label>
+        <input type="number" id="ob-target" placeholder="130.0" step="0.5" min="60" max="600">
       </div>
       <button class="btn-primary" id="ob-start-btn">开始我的旅程 →</button>
     </div>
@@ -85,12 +83,12 @@
           <div class="stat-card glass-card">
             <div class="stat-label">当前体重</div>
             <div class="stat-num" id="stat-current">--</div>
-            <div class="stat-unit">kg</div>
+            <div class="stat-unit">斤</div>
           </div>
           <div class="stat-card glass-card">
             <div class="stat-label">累计变化</div>
             <div class="stat-num" id="stat-change">--</div>
-            <div class="stat-unit">kg</div>
+            <div class="stat-unit">斤</div>
           </div>
           <div class="stat-card glass-card">
             <div class="stat-label">连续打卡</div>
@@ -100,7 +98,118 @@
           <div class="stat-card glass-card">
             <div class="stat-label">距目标</div>
             <div class="stat-num" id="stat-target">--</div>
-            <div class="stat-unit">kg</div>
+            <div class="stat-unit">斤</div>
+          </div>
+        </div>
+
+        <!-- BMI Card -->
+        <div class="bmi-card glass-card hidden" id="bmi-card">
+          <div class="bmi-left">
+            <div class="bmi-label">BMI</div>
+            <div class="bmi-num" id="bmi-num">--</div>
+            <div class="bmi-tag" id="bmi-tag">--</div>
+          </div>
+          <div class="bmi-right">
+            <div class="bmi-bar-wrap">
+              <div class="bmi-bar"><div class="bmi-indicator" id="bmi-indicator"></div></div>
+              <div class="bmi-scale"><span>偏轻</span><span>健康</span><span>超重</span><span>肥胖</span></div>
+            </div>
+            <div class="bmi-note" id="bmi-note"></div>
+          </div>
+        </div>
+
+        <!-- IR Insight Card -->
+        <div class="ir-card glass-card" id="ir-card">
+          <div class="ir-header">
+            <span class="ir-title">🔬 胰岛素友好度</span>
+            <span class="ir-signal" id="ir-signal">⚪</span>
+          </div>
+          <div class="ir-stats">
+            <div class="ir-stat">
+              <div class="ir-stat-label">今日差值</div>
+              <div class="ir-stat-val" id="ir-today">--</div>
+            </div>
+            <div class="ir-stat">
+              <div class="ir-stat-label">7日均值</div>
+              <div class="ir-stat-val" id="ir-avg">--</div>
+            </div>
+            <div class="ir-stat">
+              <div class="ir-stat-label">趋势</div>
+              <div class="ir-stat-val" id="ir-trend">--</div>
+            </div>
+          </div>
+          <div class="ir-advice" id="ir-advice">早晚各记录一次后，这里会分析你的饮食对血糖的影响 💡</div>
+        </div>
+
+        <!-- Trend Prediction Card -->
+        <div class="trend-card glass-card hidden" id="trend-card">
+          <div class="trend-header">
+            <span class="trend-title">📈 按当前速度</span>
+            <span class="trend-badge" id="trend-badge"></span>
+          </div>
+          <div class="trend-body">
+            <div class="trend-days" id="trend-days">--</div>
+            <div class="trend-label" id="trend-label">天后达到目标</div>
+          </div>
+          <div class="trend-sub" id="trend-sub"></div>
+        </div>
+
+        <!-- Spike Alert Card -->
+        <div class="spike-card glass-card hidden" id="spike-card">
+          <div class="spike-header">
+            <span>⚡ 涨了？正常的</span>
+            <button class="spike-close" id="spike-close">✕</button>
+          </div>
+          <div class="spike-body" id="spike-body"></div>
+          <div class="spike-reasons">
+            <span class="spike-tag">💧 水分潴留</span>
+            <span class="spike-tag">🧂 昨晚吃盐多</span>
+            <span class="spike-tag">🌙 睡前吃东西</span>
+            <span class="spike-tag">🔄 女性周期</span>
+            <span class="spike-tag">💪 肌肉增加</span>
+          </div>
+          <div class="spike-footer">脱脂肪的速度永远追不上体重的日波动，盘几天的走势才是真的</div>
+        </div>
+
+        <!-- Diet Insight Card -->
+        <div class="insight-card glass-card hidden" id="insight-card">
+          <div class="insight-header">🔍 你的饮食 × 体重关联</div>
+          <div class="insight-body" id="insight-body"></div>
+          <div class="insight-foot">基于你的历史记录计算，数据越多越准确</div>
+        </div>
+
+        <!-- Meal Advisor Card -->
+        <div class="meal-advisor-card glass-card" id="meal-advisor-card">
+          <div class="ma-header">
+            <span class="ma-title">🍽️ 现在怎么吃</span>
+            <span class="ma-time" id="ma-time"></span>
+          </div>
+          <div class="ma-body">
+            <div class="ma-icon" id="ma-icon">🍽️</div>
+            <div class="ma-content">
+              <div class="ma-label" id="ma-label">计算中...</div>
+              <div class="ma-advice" id="ma-advice"></div>
+            </div>
+          </div>
+          <div class="ma-tags" id="ma-tags"></div>
+        </div>
+
+        <!-- Food Analysis Card (standalone) -->
+        <div class="food-card glass-card" id="food-card">
+          <div class="food-card-header">
+            <span class="food-card-title">📷 拍照分析食物</span>
+            <span class="food-card-sub">AI 判断对胰岛素的影响</span>
+          </div>
+          <label class="photo-btn" for="food-photo-input">
+            📷 拄照 / 选择照片
+          </label>
+          <input type="file" id="food-photo-input" accept="image/*" style="display:none">
+          <div class="food-result hidden" id="food-result">
+            <div class="food-result-preview">
+              <img id="food-preview" src="" alt="食物照片">
+              <button class="food-result-clear" id="food-result-clear">×</button>
+            </div>
+            <div class="food-result-body" id="food-result-body"></div>
           </div>
         </div>
 
@@ -191,15 +300,19 @@
         <div class="settings-card glass-card">
           <div class="set-group">
             <label>昵称</label>
-            <input type="text" id="set-name" maxlength="10">
+            <input type="text" id="set-name" maxlength="10" placeholder="你的昵称">
           </div>
           <div class="set-group">
-            <label>起始体重 (kg)</label>
-            <input type="number" id="set-start" step="0.1" min="30" max="300">
+            <label>起始体重（斤）</label>
+            <input type="number" id="set-start" step="0.5" min="60" max="600" placeholder="137.0">
           </div>
           <div class="set-group">
-            <label>目标体重 (kg)</label>
-            <input type="number" id="set-target" step="0.1" min="30" max="300">
+            <label>目标体重（斤）</label>
+            <input type="number" id="set-target" step="0.5" min="60" max="600" placeholder="130.0">
+          </div>
+          <div class="set-group">
+            <label>身高（cm）</label>
+            <input type="number" id="set-height" step="1" min="100" max="250" placeholder="168">
           </div>
           <div class="set-group">
             <label>早晨提醒时间</label>
@@ -209,6 +322,20 @@
             <label>晚间提醒时间</label>
             <input type="time" id="set-evening">
           </div>
+          <div class="set-group">
+            <label>DeepSeek API Key（食物分析）</label>
+            <input type="password" id="set-gemini-key" placeholder="sk-..." autocomplete="off">
+          </div>
+          <div class="set-group">
+            <label>饮食偏好（过滤不适合的推荐）</label>
+            <div class="pref-chips" id="pref-chips">
+              <label class="pref-chip"><input type="checkbox" value="spicy"> 不吃辣</label>
+              <label class="pref-chip"><input type="checkbox" value="seafood"> 不吃海鲜</label>
+              <label class="pref-chip"><input type="checkbox" value="beef"> 不吃牛肉</label>
+              <label class="pref-chip"><input type="checkbox" value="pork"> 不吃猪肉</label>
+              <label class="pref-chip"><input type="checkbox" value="vegetarian"> 素食</label>
+            </div>
+          </div>
           <div class="set-group set-toggle">
             <label>开启提醒通知</label>
             <label class="toggle-sw">
@@ -216,16 +343,38 @@
               <span class="sw-track"><span class="sw-thumb"></span></span>
             </label>
           </div>
-          <button class="btn-primary" id="save-btn">保存设置</button>
+          <button class="btn-primary" id="save-btn">保存</button>
         </div>
         <div class="settings-card glass-card danger-zone">
           <p class="zone-title">数据管理</p>
-          <button class="btn-secondary" id="export-btn">📤 导出数据 CSV</button>
-          <button class="btn-danger" id="clear-btn">🗑️ 清空所有数据</button>
+          <div class="set-group">
+            <button class="btn-backup" id="export-json-btn">☁️ 备份数据（推荐）</button>
+            <span class="set-hint">导出 JSON 文件，换手机或重装 App 后可恢复</span>
+          </div>
+          <div class="set-group">
+            <button class="btn-backup" id="import-json-btn">📂 恢复数据</button>
+            <span class="set-hint">从备份文件恢复所有记录和设置</span>
+          </div>
+          <div class="set-group">
+            <button class="btn-secondary" id="export-btn">📤 导出 CSV</button>
+          </div>
+          <div class="set-group" style="border-bottom:none">
+            <button class="btn-danger" id="clear-btn">🗑️ 清空所有数据</button>
+          </div>
         </div>
       </div>
 
     </div><!-- /pages -->
+
+    <!-- Milestone Celebration Overlay -->
+    <div class="milestone-overlay hidden" id="milestone-overlay">
+      <div class="milestone-box">
+        <div class="milestone-emoji" id="milestone-emoji">🎉</div>
+        <div class="milestone-title" id="milestone-title">里程碑达成！</div>
+        <div class="milestone-msg" id="milestone-msg"></div>
+        <button class="milestone-btn" id="milestone-btn">继续加油 💪</button>
+      </div>
+    </div>
 
     <!-- Bottom Navigation -->
     <nav class="bottom-nav" id="bottom-nav">
@@ -262,14 +411,36 @@
       <h3>记录体重</h3>
       <button class="modal-close" id="modal-close">✕</button>
     </div>
+    <div class="rec-date-row">
+      <span class="rec-date-label">📅 日期</span>
+      <input type="date" id="rec-date">
+    </div>
     <div class="session-tabs">
       <button class="sess-tab active" data-session="morning">☀️ 早晨</button>
       <button class="sess-tab" data-session="evening">🌙 晚间</button>
     </div>
     <div class="weight-row">
       <button class="adj-btn" id="w-minus">−</button>
-      <input type="number" id="w-input" placeholder="68.5" step="0.1" min="30" max="300" inputmode="decimal">
+      <input type="number" id="w-input" placeholder="137.0" step="0.5" min="60" max="600" inputmode="decimal">
       <button class="adj-btn" id="w-plus">＋</button>
+    </div>
+    <div class="tag-row">
+      <div class="tag-label">饮食</div>
+      <div class="meal-btns" id="meal-btns">
+        <button class="meal-btn" data-meal="fasting">⏸ 轻断</button>
+        <button class="meal-btn" data-meal="low">🥗 低碳</button>
+        <button class="meal-btn" data-meal="normal">🍚 正常</button>
+        <button class="meal-btn" data-meal="high">🍔 高碳</button>
+        <button class="meal-btn" data-meal="cheat">🍰 大餐</button>
+      </div>
+    </div>
+    <div class="tag-row">
+      <div class="tag-label">心情</div>
+      <div class="mood-btns" id="mood-btns">
+        <button class="mood-btn" data-mood="good">😊</button>
+        <button class="mood-btn" data-mood="neutral">😐</button>
+        <button class="mood-btn" data-mood="bad">😔</button>
+      </div>
     </div>
     <div class="last-rec" id="last-rec"></div>
     <button class="btn-primary" id="submit-btn">记录 ✓</button>
@@ -282,8 +453,8 @@
   <div class="toast-msg" id="toast-msg"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<script src="lib/chart.min.js"></script>
+<script src="lib/confetti.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

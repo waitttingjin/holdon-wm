@@ -1,7 +1,7 @@
 {
-  "name": "体重管理 - 坚持就是胜利",
-  "short_name": "体重管理",
-  "description": "每天早晚记录体重，平台期也不放弃",
+  "name": "HoldOn - 坚持就是胜利",
+  "short_name": "HoldOn",
+  "description": "Daily weight tracking. Hold on, never give up.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -10,10 +10,22 @@
   "lang": "zh-CN",
   "icons": [
     {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
