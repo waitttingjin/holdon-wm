@@ -286,11 +286,15 @@
           <h2>打卡日历</h2>
         </div>
         <div class="cal-legend glass-card">
-          <span class="leg-item"><span class="leg-dot d0"></span>未记录</span>
-          <span class="leg-item"><span class="leg-dot d1"></span>记录1次</span>
-          <span class="leg-item"><span class="leg-dot d2"></span>记录2次</span>
+          <span class="leg-item"><span class="leg-dot dcal-empty"></span>未记录</span>
+          <span class="leg-item"><span class="leg-dot dcal-normal"></span>已记录</span>
+          <span class="leg-item"><span class="leg-dot dcal-good"></span>体重下降</span>
         </div>
         <div class="cal-wrap glass-card" id="cal-wrap"></div>
+        <div class="glass-card cal-recent-card">
+          <div class="cal-recent-title">📊 近 7 天早晨体重</div>
+          <div id="cal-recent-list"></div>
+        </div>
         <div class="streak-banner glass-card">
           <span class="streak-fire">🔥</span>
           <span class="streak-num" id="cal-streak">0</span>

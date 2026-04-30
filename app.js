@@ -762,9 +762,7 @@ function clearChartStats() {
 // ── CALENDAR ─────────────────────────────────────────────────────────────────
 function renderCalendar() {
   const wrap = document.getElementById('cal-wrap');
-  // Build date -> morning weight map
-  const weightMap = {};
-  const recDates  = {};
+  const weightMap = {}, recDates = {};
   data.records.forEach(r => {
     recDates[r.date] = (recDates[r.date]||0)+1;
     if (r.session==='morning') weightMap[r.date] = r.weight;
@@ -774,38 +772,34 @@ function renderCalendar() {
   const start = new Date(t); start.setDate(start.getDate()-89);
   while (start.getDay()!==0) start.setDate(start.getDate()-1);
 
-  // Get target for color coding
   const target = data.settings.targetWeight;
-  const sortedDates = Object.keys(weightMap).sort();
+  // Determine if each day is trending down vs previous morning
+  const morningDates = Object.keys(weightMap).sort();
 
   let cols = [], col = [];
   let cur = new Date(start);
   while (cur <= end) {
     const ds = cur.toISOString().slice(0,10);
     const cnt = Math.min(recDates[ds]||0, 2);
-    const w   = weightMap[ds];
+    const w = weightMap[ds];
     const cell = document.createElement('div');
 
-    // Color: green if below/at target, orange if above, default if no data
-    let colorClass = `d${cnt}`;
-    if (w && target) {
-      colorClass = w <= target ? 'dcal-good' : 'dcal-normal';
-    } else if (cnt) {
-      colorClass = 'dcal-normal';
-    } else {
+    let colorClass;
+    if (!cnt) {
       colorClass = 'dcal-empty';
+    } else if (w && target) {
+      colorClass = w <= target ? 'dcal-good' : 'dcal-normal';
+    } else if (w) {
+      // Color by trend: compare to previous morning
+      const idx = morningDates.indexOf(ds);
+      const prevW = idx > 0 ? weightMap[morningDates[idx-1]] : null;
+      colorClass = (prevW && w < prevW) ? 'dcal-good' : 'dcal-normal';
+    } else {
+      colorClass = 'dcal-normal'; // evening only
     }
+
     cell.className = `cal-cell ${colorClass}${ds===t?' today':''}`;
-    cell.title = ds + (w ? ` ${(w*2).toFixed(1)}斤` : (cnt ? ` (打卡)` : ''));
-
-    // Show weight number if has data
-    if (w) {
-      const label = document.createElement('span');
-      label.className = 'cal-weight-label';
-      label.textContent = (w*2).toFixed(0);
-      cell.appendChild(label);
-    }
-
+    cell.title = ds + (w ? ` ${(w*2).toFixed(1)} 斤` : (cnt ? ' (打卡)' : ''));
     col.push(cell);
     if (cur.getDay()===6 || cur.toDateString()===end.toDateString()) {
       const c = document.createElement('div'); c.className='cal-col';
@@ -817,6 +811,27 @@ function renderCalendar() {
   cols.forEach(c => grid.appendChild(c));
   wrap.innerHTML=''; wrap.appendChild(grid);
   document.getElementById('cal-streak').textContent = getStreak(data);
+
+  // ── Recent weight list ─────────────────────────────────────────────────────
+  const listEl = document.getElementById('cal-recent-list');
+  if (!listEl) return;
+  const recent = morningDates.slice(-7).reverse();
+  if (!recent.length) { listEl.innerHTML = '<div class="cal-no-data">还没有早晨体重记录</div>'; return; }
+  listEl.innerHTML = recent.map((ds, i) => {
+    const w = weightMap[ds];
+    const wJin = (w*2).toFixed(1);
+    const prev = recent[i+1] ? weightMap[recent[i+1]] : null;
+    const delta = prev ? ((w - prev)*2) : null;
+    const deltaStr = delta !== null
+      ? `<span class="crw-delta ${delta<0?'crw-down':delta>0?'crw-up':'crw-flat'}">${delta<0?'↓':'↑'} ${Math.abs(delta).toFixed(1)}</span>`
+      : '';
+    const dateLabel = ds.slice(5).replace('-', '/');
+    return `<div class="crw-row">
+      <span class="crw-date">${dateLabel}</span>
+      <span class="crw-val">${wJin} 斤</span>
+      ${deltaStr}
+    </div>`;
+  }).join('');
 }
 
 // ── ACHIEVEMENTS ─────────────────────────────────────────────────────────────
